@@ -74,3 +74,16 @@ UPX 官方 Windows 工具资产 SHA-256 校验通过；第一次组合任务超�
 官方 v1.19.30 Makefile 已采用 CGO_ENABLED=0、with_gvisor、-trimpath、-w -s -buildid=，因此常规去符号/调试信息不是新增节省来源。公开 ARM64 ELF 的构建元数据确认 with_gvisor、trimpath、CGO_ENABLED=0、linux/arm64。参考 https://github.com/MetaCubeX/mihomo/blob/v1.19.30/Makefile 。电脑端原先没有 Go；现已将 Go 1.26.6 官方 Windows amd64 ZIP（74954710 字节）按官方 SHA-256 校验后解压到临时独立研究目录，未安装到系统 PATH。官方源码 tag v1.19.30 已取得，提交 ac017cdd246ce8bd547653d927e7bf77d7ee73d5；第二次构建确认工作树无修改。
 
 实验候选保留完整源码及 with_gvisor，仅增加 -gcflags=all=-l（禁用内联），目标是实测是否减少体积；该参数可能影响性能，不代表生产可用，也不保证缩小。两次交叉编译尝试分别在总任务 180 秒和构建 145 秒限额时仍处于下载 Go 模块依赖阶段，均未生成已确认的候选 ELF，因此未执行候选 UPX 压缩或运行测试。保留已准备的工具链、源码与下载缓存，不将目标 7–8 MiB 标记为达成。此前官方样本 UPX 10.307 MiB 仍为最佳实测结果。后续应先完成依赖获取，再构建、压缩、比较大小和必要运行兼容性；如不达标，再按实际现行功能清单评估可选模块，不能假定删除 gVisor 或其他协议对业务无影响。未修改生产路由器、USB、Swap 或当前 R6 联合试停。
+
+## 追加：完整功能精简构建与 UPX 实测完成
+
+复用 Go 1.26.6、官方 v1.19.30 源码提交 ac017cdd246ce8bd547653d927e7bf77d7ee73d5 及已有缓存，独立执行 go mod download 成功退出 0。随后 GOPROXY=off 离线交叉编译，CGO_ENABLED=0、GOOS=linux、GOARCH=arm64、with_gvisor、-trimpath、-gcflags=all=-l、-ldflags=-s -w -buildid=（研究版版本标记），构建耗时 354.4 秒，成功退出 0；未修改源码、未删除协议模块。
+
+| 项目 | 字节 | MiB |
+| --- | ---: | ---: |
+| 官方程序 | 46596222 | 44.44 |
+| 无内联候选 | 41549950 | 39.63 |
+| 官方程序 UPX | 10807900 | 10.307 |
+| 无内联候选 UPX | 8864616 | 8.454 |
+
+候选 ELF SHA256 c910e6a399c3995311b13c455d71a12abfa91993deba39e2bc54288734e16fa0；UPX 5.2.0 --best --lzma 成功，UPX -t 通过，压缩候选 SHA256 dda0eef18161aab1676ce1d0837fddd43ba4f0a8f8572548675f822b3464ad59。内闪可用 11340 KiB，扣除压缩候选及规则目录 572 KiB 后约余 2.06 MiB，未计配置、持久化和文件系统开销。接近但未达到 7–8 MiB 目标。禁用内联可能影响性能；UPX 完整性检查不代表实际 ARM64 路由器运行兼容性，尚未进行原生启动和真实业务测试。保留电脑端候选产物，未写入生产闪存、未替换现行 R3、未调整 R17、R6 试停或 Swap。后续优先确认候选的非生产运行能力和进一步空间优化，不擅自裁剪功能。
