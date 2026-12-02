@@ -91,3 +91,16 @@ UPX 官方 Windows 工具资产 SHA-256 校验通过；第一次组合任务超�
 ## 追加：2026-12-02 BE7000 RAM 原生基础兼容性测试
 
 MCP1 创建测试目录的 SSH 操作被安全检查拦截，随后用户自行 SSH 登录并在电脑 PowerShell 上传候选程序至 /tmp/mihomo-native-test-manual/mihomo。第一次因在路由器 shell 执行 Windows scp 命令而未上传成功，测试因文件不存在退出并输出 ROLLBACK_CLEANUP_COMPLETE；随后用户重新建目录、正确上传。文件大小 8864616 字节，SHA256 与此前压缩候选一致（SHA256_OK）。/tmp 确认为 tmpfs。用户回传原生执行结果：Mihomo Meta v1.19.30-study-noinline linux arm64 with go1.26.6 unknown time，Use tags: with_gvisor。独立配置仅 loopback mixed-port 38889、MATCH,DIRECT，TUN 与 DNS 监听禁用；-t 配置解析成功，NATIVE_BASIC_TEST_COMPLETE。MemAvailable 测试前 247684 KiB，测试后 248436 KiB；此为短时快照，不代表常驻内存需求或无 Swap 稳定性。确认压缩候选可在 BE7000 宿主机原生执行、解析独立配置，不代表 TUN、实际协议及长期业务兼容性通过。候选仍在 RAM 临时目录，未写内部闪存、未替换生产 R3、未修改 R17 或 R6 试停。下一步仅隔离本地监听与直接请求测试，超时退出，清理专属临时文件，不启用 TUN 或改变生产网络。
+
+## 追加：2026-12-02 RAM 隔离原生代理运行验收
+
+用户通过 SSH 执行已上传候选程序的隔离测试。SHA256 校验及版本、配置解析在前一阶段已成功。此次保持现有 R3 运行，候选只监听 127.0.0.1:38889，TUN 与 DNS 监听禁用，独立 MATCH,DIRECT 配置，30 秒超时保护。通过显式本地 HTTP 代理请求百度，TEST_HTTP=200；日志确认 Mixed(http+socks) proxy listening at: 127.0.0.1:38889，TCP 百度 443 命中 Match using DIRECT。输出 NATIVE_PROXY_TEST_COMPLETE 和 ROLLBACK_CLEANUP_COMPLETE，脚本等待限时实例结束并清理专属 /tmp 目录。未额外读取测试后进程表或内存，不能断言清理后资源数值。
+
+| 指标 | 实测 |
+| --- | ---: |
+| 测试前 MemAvailable | 247512 KiB（241.71 MiB） |
+| 运行中 MemAvailable | 151896 KiB（148.34 MiB） |
+| 可用内存变化 | -95616 KiB（-93.375 MiB） |
+| 请求 HTTP 状态 | 200 |
+
+结论：8.454 MiB UPX 精简候选在 BE7000 宿主机上原生启动、解析配置并成功转发隔离 DIRECT 请求，基础运行兼容性通过。系统可用内存变化不是候选进程 RSS，也不是无外置 Swap 状态下的内存评估；未验证 SOCKS 实际请求、生产 Reality/XHTTP、DNS 分流、TUN 或 IPv6 业务、持续性能及重启持久化。未修改内部闪存、生产配置、防火墙及现有服务；R6 联合试停未主动干预。下一阶段建议使用不接管生产路由的隔离配置验证实际所需协议和 DNS，再评估 TUN、R17 原生化及无 USB/Swap 的稳定性。测试候选电脑端文件保留，RAM 测试目录已由脚本清理。
