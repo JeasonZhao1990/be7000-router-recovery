@@ -87,3 +87,7 @@ UPX 官方 Windows 工具资产 SHA-256 校验通过；第一次组合任务超�
 | 无内联候选 UPX | 8864616 | 8.454 |
 
 候选 ELF SHA256 c910e6a399c3995311b13c455d71a12abfa91993deba39e2bc54288734e16fa0；UPX 5.2.0 --best --lzma 成功，UPX -t 通过，压缩候选 SHA256 dda0eef18161aab1676ce1d0837fddd43ba4f0a8f8572548675f822b3464ad59。内闪可用 11340 KiB，扣除压缩候选及规则目录 572 KiB 后约余 2.06 MiB，未计配置、持久化和文件系统开销。接近但未达到 7–8 MiB 目标。禁用内联可能影响性能；UPX 完整性检查不代表实际 ARM64 路由器运行兼容性，尚未进行原生启动和真实业务测试。保留电脑端候选产物，未写入生产闪存、未替换现行 R3、未调整 R17、R6 试停或 Swap。后续优先确认候选的非生产运行能力和进一步空间优化，不擅自裁剪功能。
+
+## 追加：2026-12-02 BE7000 RAM 原生基础兼容性测试
+
+MCP1 创建测试目录的 SSH 操作被安全检查拦截，随后用户自行 SSH 登录并在电脑 PowerShell 上传候选程序至 /tmp/mihomo-native-test-manual/mihomo。第一次因在路由器 shell 执行 Windows scp 命令而未上传成功，测试因文件不存在退出并输出 ROLLBACK_CLEANUP_COMPLETE；随后用户重新建目录、正确上传。文件大小 8864616 字节，SHA256 与此前压缩候选一致（SHA256_OK）。/tmp 确认为 tmpfs。用户回传原生执行结果：Mihomo Meta v1.19.30-study-noinline linux arm64 with go1.26.6 unknown time，Use tags: with_gvisor。独立配置仅 loopback mixed-port 38889、MATCH,DIRECT，TUN 与 DNS 监听禁用；-t 配置解析成功，NATIVE_BASIC_TEST_COMPLETE。MemAvailable 测试前 247684 KiB，测试后 248436 KiB；此为短时快照，不代表常驻内存需求或无 Swap 稳定性。确认压缩候选可在 BE7000 宿主机原生执行、解析独立配置，不代表 TUN、实际协议及长期业务兼容性通过。候选仍在 RAM 临时目录，未写内部闪存、未替换生产 R3、未修改 R17 或 R6 试停。下一步仅隔离本地监听与直接请求测试，超时退出，清理专属临时文件，不启用 TUN 或改变生产网络。
