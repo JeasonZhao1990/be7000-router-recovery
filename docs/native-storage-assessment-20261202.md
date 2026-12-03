@@ -148,3 +148,7 @@ MCP1 创建测试目录的 SSH 操作被安全检查拦截，随后用户自行 
 ## 追加：2026-12-03 JSON 转义兼容修复通过
 
 用户本地复测，SHA256_OK，DNS_SLASH_ESCAPES_BEFORE=9；规范化真实斜杠转义后 DNS_LISTENER_DISABLED，CONFIG_CHECK_EXIT=0、CONFIG_CHECK_PASSED。回滚完成，MemAvailable 从 236208 KiB 到 244032 KiB，SwapFree 233468 KiB。结果支持此前 JSON 转义兼容性根因判断。仅验证配置解析；未启动常驻实例，生产 IP 规则实际匹配、完整 DNS 对象实际运行、IPv6 数据尚待测试。没有主动修改生产配置或服务，R6 联合试停不变。
+
+## 追加：2026-12-03 第一阶段完整 DNS 与 IP 规则运行验证
+
+用户本地运行修复后的隔离脚本，SHA256、JSON 转义规范化、完整生产 DNS 对象导入（仅关闭测试监听）、配置校验及独立实例启动均成功。DNS 查询 Status=0：百度 A 2、Google A 8、Google AAAA 8、米家 API A 3。国内 IPv4/IPv6 的 cn-ip DIRECT 分别实际命中 1 次，国外 IPv6 VLESS 路径命中 1 次。国内 IPv4 HTTPS HTTP 404、curl 退出 0、0.086287 秒，连接及 HTTP 交换成功；国内 IPv6 HTTP 000、curl 退出 60、0.067235 秒，进入 TLS 证书验证但失败，不能认定完整 HTTPS 通过；国外 IPv6 HTTP 000、curl 退出 28、3.002335 秒，超时，尚未证明实际 IPv6 出站成功。DNS 调试日志计数国内 2、国外 4、米家 2，仅证明查询活动，不独立证明上游实际出站路径。候选 VmRSS 50776 KiB、VmHWM 51480 KiB、VmSwap 0、Threads 9；MemAvailable 启动前 235896 KiB、运行中 180668 KiB、回滚后 244928 KiB；SwapFree 运行中及回滚后 233468 KiB。GUARD_NOT_TRIGGERED、STAGE1_TEST_FINISHED、ROLLBACK_CLEANUP_COMPLETE、TEST_PORTS_RELEASED。未主动修改生产服务或网络设置，R6 试停不变。第一阶段主要功能通过但未全部验收；下一步使用证书匹配的 IPv6 目标并适当延长单项连接时限，和现行生产路径对照以区分既有线路限制与候选差异；完整 DNS 上游路径证据仍待核实。未独立实测全家网络连续性，未进入 TUN 测试。
