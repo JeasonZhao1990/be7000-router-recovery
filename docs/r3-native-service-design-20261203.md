@@ -57,3 +57,11 @@ rollback：一次性回退事务，需在阶段六明确授权、旧介质完整
 ## 2026-12-03 BE7000 真实 Mihomo 隔离生命周期联调通过
 
 用户本地执行实际候选程序及守护器隔离联调。SHA256_OK、NAMESPACE_ISOLATION_OK。场景一：实际实验 Mihomo 被强制结束，守护器进入 RESTARTING，新进程启动并恢复实验路由，TEST_PROCESS_CRASH_PASS。场景二：删除实验默认路由，进入 REPAIRING_ROUTE，恢复成功且 PID/starttime 不变，TEST_ROUTE_REPAIR_PASS。场景三：实验恢复接口注入失败，进入 ROLLING_BACK，先停止实验子进程，再调用实验回滚回调，LAB_ROLLED_BACK，退出码20，TEST_RECOVERY_FAILURE_ROLLBACK_PASS。三项全部通过，ALL_LIFECYCLE_TESTS_PASS，GUARD_NOT_TRIGGERED，ROLLBACK_CLEANUP_COMPLETE。MemAvailable 启动前245040 KiB、最终保护记录244148 KiB（已结束故障场景，不是运行最低值）、清理后251452 KiB；SwapFree 233468 KiB。未重复前两阶段功能测试，未主动操作生产网络、Docker R3、R17 或 R6 试停。回滚回调并非真实 Docker 回滚，尚未完成生产恢复适配、开机持久化与迁移事务；真实进程生命周期专项验收结束，不再重复测试。后续继续完成阶段三剩余服务集成设计，R17 解耦留待阶段四，实际切换及回滚留待阶段六。
+
+## 2026-12-03 剩余服务集成离线草案
+
+基于已实测守护器与用户提供的实际恢复源码，完成私人离线集成包：原生 supervisor 派生版、恢复及本地健康适配、boot 所有权分派、firewall hook 草案、Docker 互斥条件与回滚入口。九个 Shell 文件 sh -n 成功；未执行生产脚本、未重复前三阶段已通过测试。公开仓库只记录设计，不上传含用户原有拓扑的生成文件。
+
+拟定持久化 owner 取 DOCKER/NATIVE/TRANSITION/ROLLBACK_PENDING；仅 NATIVE 且旧容器明确停止、restart=no、独立切换防护及 hook 已就绪才允许原生启动。运行锁与日志放 RAM，真实固件开机注册点和旧容器外部启动入口仍待确认；不能仅以 Docker 不可达或 restart=no 宣称互斥。防火墙 hook 草案不直接执行规则，守护器轮询本地健康，完整 reload 恢复与独立防护待实现。派生版暂拟 10 秒巡检和 30 秒回调超时，未实测；保留一次进程重启、一次网络修复的预算。生产回调需事务级超时及子进程组清理。回滚草案要求子进程已停止、独立切换防护有效，先记录 ROLLBACK_PENDING，再恢复旧 hook、启动旧 R3、执行独立恢复入口、恢复旧 restart policy，最后提交 DOCKER。失败不宣称回滚完成；中断续跑、幂等及日志限制、守护器自身退出的恢复仍未实现。旧介质不可用时不能依赖 Docker 回滚。
+
+所有接触生产的草案强制 exit 78，独立切换防护接口固定失败；没有安装、启用或部署。阶段三三项真实隔离生命周期功能已验收，剩余集成设计及草案已交付，生产集成尚未完成。下一阶段可并行开展 R17 解耦设计；容量预算及真实安装、互斥、切换保护、回滚事务须于阶段五至六落实，不干预 R6 联合试停。
