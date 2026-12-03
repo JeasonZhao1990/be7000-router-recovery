@@ -166,3 +166,7 @@ MemAvailable 启动前 238916 KiB、运行中 183376 KiB、清理后 247004 KiB�
 ## 追加：2026-12-03 TUN 双命名空间数据测试
 
 用户本地运行双隔离命名空间及 veth 测试，DUAL_NAMESPACE_ISOLATION_OK、ISOLATED_CLIENT_READY、ISOLATED_FORWARDING_READY。UDP DNS 未收到应答、TCP DNS 应答 0 字节。TUN RX/TX 各 2 包 96 字节，接口错误及丢包计数均 0；仅证明接口双向包活动，未验证应用层通信。MemAvailable 启动前 238640 KiB、运行中 189232 KiB、回滚后 245040 KiB，回滚后 SwapFree 233468 KiB。看门狗未触发，ROLLBACK_CLEANUP_COMPLETE。未主动改变生产服务、宿主机路由或 R6 试停。核对官方 v1.19.30 go.mod 及 sing-tun v0.4.22 stack_system.go、stack_mixed.go，mixed 使用 system TCP、gVisor UDP。后续建议关闭测试 DNS 劫持，另设封闭的真实本地 DNS 应答端，通过仅存在于实验命名空间的 ingress policy route 验证实际透明转发，避免把 DNS 内置应答与 TUN 数据路径混为一谈；方案尚未实测。若失败，保留阶段未验收状态，不进入生产切换。
+
+## 追加：2026-12-03 三命名空间本地应答端准备中止
+
+用户本地运行三命名空间隔离测试，TRIPLE_NAMESPACE_ISOLATION_OK。候选启动前的独立 dnsmasq/UDP 查询基线未获得应答，LOCAL_DNS_SERVICE_UNCONFIRMED、查询被限时终止。未启动候选 Mihomo，未执行本轮 TUN 转发，不能将失败归因于候选 TUN。MemAvailable 启动前 241816 KiB、清理后 248584 KiB，SwapFree 233468 KiB，ROLLBACK_CLEANUP_COMPLETE。未主动修改生产网络或服务，R6 试停不变。下一步拟改用无 DNS 依赖的离线 TCP/UDP 固定载荷 Echo 测试，先确认一次实验端点直连再验证 TUN；尚未编译或运行该辅助程序。
