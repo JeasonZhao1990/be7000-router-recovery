@@ -136,3 +136,7 @@ MCP1 创建测试目录的 SSH 操作被安全检查拦截，随后用户自行 
 | 回滚 | ISOLATED_TEST_FINISHED / ROLLBACK_CLEANUP_COMPLETE |
 
 结论：候选程序在独立配置中成功加载实际生产 VLESS 节点及两份生产 MRS 文件，代表性 DNS 查询及国内外 HTTPS 请求成功，域名规则匹配及 VLESS 路径得到日志支持。此次使用重建的代表性 DNS 策略，不等同于完整生产 DNS 配置；未独立核对上游 DNS 实际出站路径或应答每条记录类型；AAAA 查询成功不代表实际 IPv6 连接通过；IP 规则加载但未命中。未专项验证 Reality 握手细节、备用 XHTTP、TUN、长期负载、无外置 Swap 或重启持久化。回滚输出及内存恢复支持清理成功，但未单独检查残余监听和生产业务连续性，不能声称独立实测家庭零断网。候选仍保留电脑端；RAM 测试目录由脚本清理。后续优先评估隔离 IP 规则实际命中与 TUN 安全测试方案、完整功能对照和内存预算，再决定切换，不改变现有 R6 试停时间表。
+
+## 追加：2026-12-03 第一阶段补充验收配置检查失败
+
+用户只读检查生产 DNS 结构：DNS 与 IPv6 DNS 启用，默认解析器、主解析器、域名分流及代理节点专用解析器存在。随后本地运行候选隔离测试，SHA256_OK，完整 DNS 对象读取成功，确认 enhanced-mode=redir-host、respect-rules=false，测试 DNS 监听关闭。候选配置校验输出 CONFIG_CHECK_FAILED，未启动常驻隔离代理；退出码与具体错误日志未输出，日志随专属临时目录自动清理，因此根因未确定。启动前 MemAvailable 239768 KiB，清理后 247636 KiB，SwapFree 233468 KiB；ROLLBACK_CLEANUP_COMPLETE、TEST_PORTS_RELEASED。未执行生产配置修改或 R3/R17/R6 服务变更。IP 实际命中、完整 DNS 及 IPv6 数据验收仍待完成。下一步仅复现配置检查，记录退出码与脱敏错误类别；不猜测配置依赖、不修改生产 DNS、不上传真实配置或原始日志。
