@@ -17,3 +17,7 @@
 ## 2026-12-03 现行源码与宿主依赖确认
 
 用户回传现行控制器及实际内核表：控制器由 shell 启动，检查自身 SHA256，调用容器内 nft 与 sha256sum；原有 inet forward base chain 优先级 -1、policy accept，两条规则分别限制家庭 LAN 与 MIoT 到 WAN 的非 ULA 源地址 IPv6 转发，使用 icmpv6 no-route reject 和计数器。保留精确原规则条件，不把非 ULA 等同于仅全球单播，不修改本地通信。原控制器在退出 trap 中删除整个表，每5秒只检查表及至少一条 reject，不能直接移植为独立持续防护。原生版需保留退出时规则、检查两条完整规则、缺失时原子恢复；正式交接需独立临时保护，防止旧容器退出删除原表造成防护空窗。当前宿主 command -v nft 无结果，不能仅迁移 2232 字节控制脚本。下一步拟只读提取运行中容器的 nft 及 ldd 所列运行库至 RAM，使用原加载器在独立网络命名空间测试原规则和原子重建能力，成功后暂留 RAM 运行库供后续阶段使用。未执行提取或新测试，不停止容器、不修改生产防护、不干预 R6 试停。实际运行库大小与兼容性待实测，纳入第五阶段预算。
+
+## 2026-12-03 原生 nft 运行环境验收通过
+
+用户本地从现行 R17 容器只读提取 nft 及八个动态依赖（musl 加载器、libnftables、libreadline、libmnl、libnftnl、libjansson、libgmp、libncursesw）。独立加载器启动成功，nftables v1.1.3；NATIVE_NFT_EXECUTION_OK、R17_NATIVE_RULE_LOAD_PASS、R17_ATOMIC_REBUILD_PASS、R17_NATIVE_RUNTIME_TEST_PASS、TEST_NAMESPACE_REMOVED。两条原有规则及 forward priority -1、policy accept 在实验命名空间加载与原子重建成功。临时运行环境保留 RAM，du 3172 KiB（含测试辅助文件）。候选 Mihomo 8864616 B + MRS 572 KiB + nft 环境 3172 KiB 共约 12.110 MiB；相对 Dec2 /data 可用 11340 KiB 缺约 1.036 MiB，尚未计入配置、脚本及余量，非当日实测闪存容量。下一步仅进行 R17 实际隔离 IPv6 包拦截、ULA 保留及规则缺失恢复测试，顺便测量原运行库归档压缩大小；不重复已经通过的规则加载、原子重建或 R3 验收。未主动修改宿主生产规则、运行容器、内部闪存及 R6 试停。原子重建通过不代表整个启动/切换过程无泄漏；真实持久化及交接待后续。
