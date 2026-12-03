@@ -140,3 +140,7 @@ MCP1 创建测试目录的 SSH 操作被安全检查拦截，随后用户自行 
 ## 追加：2026-12-03 第一阶段补充验收配置检查失败
 
 用户只读检查生产 DNS 结构：DNS 与 IPv6 DNS 启用，默认解析器、主解析器、域名分流及代理节点专用解析器存在。随后本地运行候选隔离测试，SHA256_OK，完整 DNS 对象读取成功，确认 enhanced-mode=redir-host、respect-rules=false，测试 DNS 监听关闭。候选配置校验输出 CONFIG_CHECK_FAILED，未启动常驻隔离代理；退出码与具体错误日志未输出，日志随专属临时目录自动清理，因此根因未确定。启动前 MemAvailable 239768 KiB，清理后 247636 KiB，SwapFree 233468 KiB；ROLLBACK_CLEANUP_COMPLETE、TEST_PORTS_RELEASED。未执行生产配置修改或 R3/R17/R6 服务变更。IP 实际命中、完整 DNS 及 IPv6 数据验收仍待完成。下一步仅复现配置检查，记录退出码与脱敏错误类别；不猜测配置依赖、不修改生产 DNS、不上传真实配置或原始日志。
+
+## 追加：2026-12-03 配置解析专项诊断
+
+用户本地复现配置检查失败，退出码 1；报错 yaml: line 17: found unknown escape character。回滚完成，MemAvailable 247676 KiB。未启动隔离代理，未修改生产配置。依据 JSON-C 的斜杠转义行为和 Go YAML 已知兼容性问题（https://github.com/yaml/go-yaml/issues/245），初步怀疑 jsonfilter 对 JSON 对象重新序列化时产生合法 JSON 但解析器不接受的斜杠转义。该假设尚未在本设备修复复测确认；拟仅对临时配置的真实斜杠转义进行规范化，保持其余转义及配置语义，先做配置校验。未执行新一轮运行测试，R6 联合试停不变。
