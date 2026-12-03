@@ -144,3 +144,7 @@ MCP1 创建测试目录的 SSH 操作被安全检查拦截，随后用户自行 
 ## 追加：2026-12-03 配置解析专项诊断
 
 用户本地复现配置检查失败，退出码 1；报错 yaml: line 17: found unknown escape character。回滚完成，MemAvailable 247676 KiB。未启动隔离代理，未修改生产配置。依据 JSON-C 的斜杠转义行为和 Go YAML 已知兼容性问题（https://github.com/yaml/go-yaml/issues/245），初步怀疑 jsonfilter 对 JSON 对象重新序列化时产生合法 JSON 但解析器不接受的斜杠转义。该假设尚未在本设备修复复测确认；拟仅对临时配置的真实斜杠转义进行规范化，保持其余转义及配置语义，先做配置校验。未执行新一轮运行测试，R6 联合试停不变。
+
+## 追加：2026-12-03 JSON 转义兼容修复通过
+
+用户本地复测，SHA256_OK，DNS_SLASH_ESCAPES_BEFORE=9；规范化真实斜杠转义后 DNS_LISTENER_DISABLED，CONFIG_CHECK_EXIT=0、CONFIG_CHECK_PASSED。回滚完成，MemAvailable 从 236208 KiB 到 244032 KiB，SwapFree 233468 KiB。结果支持此前 JSON 转义兼容性根因判断。仅验证配置解析；未启动常驻实例，生产 IP 规则实际匹配、完整 DNS 对象实际运行、IPv6 数据尚待测试。没有主动修改生产配置或服务，R6 联合试停不变。
