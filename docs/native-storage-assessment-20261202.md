@@ -108,3 +108,31 @@ MCP1 创建测试目录的 SSH 操作被安全检查拦截，随后用户自行 
 ## 追加：2026-12-03 联合隔离测试准备阶段中止
 
 用户本地 SSH 执行联合验证脚本。启动前 MemAvailable 246136 KiB，候选 SHA256_OK，生产 VLESS 节点对象读取及两份 MRS 规则库复制成功。生成独立 API 随机认证密钥时固件缺少 od 命令（-ash: od: not found），因此在创建测试配置及启动候选进程前退出。ROLLBACK_CLEANUP_COMPLETE，清理后 MemAvailable 254088 KiB。没有执行生产网络配置修改，未主动干预现有服务或 R6 试停。尚未验证生产协议连接、DNS、规则加载及匹配。下一次可先确认 openssl rand 支持，再以其生成独立随机密钥，保持原隔离边界及回滚；不记录认证信息或节点配置。
+
+## 追加：2026-12-03 原生协议、DNS、MRS 联合隔离验证通过
+
+用户本地执行修订后的隔离测试，OpenSSL 随机密钥生成成功（取代固件缺失的 od）。候选 SHA256 校验通过，生产 VLESS 节点对象只读导入，两个现有 MRS 文件复制至专属 RAM 目录，独立实例成功启动。仅回环代理和认证 API，无 TUN 或 DNS 服务监听，不修改生产路由、防火墙及系统 DNS。未主动干预 R3、R17、R6 联合试停。
+
+| 验收指标 | 实测 |
+| --- | --- |
+| 国内域名规则数 | 111097 |
+| 国内 IP 规则数 | 9651 |
+| 百度 A DNS | Status=0，脚本统计应答3 |
+| Google A DNS | Status=0，脚本统计应答8 |
+| Google AAAA DNS | Status=0，脚本统计应答8 |
+| 国内及国外 HTTPS 请求 | 均 HTTP 200 |
+| 国内域名规则 DIRECT 命中 | 1 |
+| 国内 IP 规则 DIRECT 命中 | 0 |
+| VLESS 路径日志命中 | 2 |
+| 候选 VmRSS | 50560 KiB（49.375 MiB） |
+| 候选 VmHWM | 50880 KiB（49.6875 MiB） |
+| 候选 VmSwap | 0 KiB |
+| 候选 Threads | 8 |
+| MemAvailable 启动前 | 237488 KiB（231.92 MiB） |
+| MemAvailable 运行期间 | 186236 KiB（181.87 MiB） |
+| MemAvailable 回滚后 | 249484 KiB（243.64 MiB） |
+| SwapFree 运行期间及回滚后 | 233468 KiB |
+| 看门狗 | GUARD_NOT_TRIGGERED |
+| 回滚 | ISOLATED_TEST_FINISHED / ROLLBACK_CLEANUP_COMPLETE |
+
+结论：候选程序在独立配置中成功加载实际生产 VLESS 节点及两份生产 MRS 文件，代表性 DNS 查询及国内外 HTTPS 请求成功，域名规则匹配及 VLESS 路径得到日志支持。此次使用重建的代表性 DNS 策略，不等同于完整生产 DNS 配置；未独立核对上游 DNS 实际出站路径或应答每条记录类型；AAAA 查询成功不代表实际 IPv6 连接通过；IP 规则加载但未命中。未专项验证 Reality 握手细节、备用 XHTTP、TUN、长期负载、无外置 Swap 或重启持久化。回滚输出及内存恢复支持清理成功，但未单独检查残余监听和生产业务连续性，不能声称独立实测家庭零断网。候选仍保留电脑端；RAM 测试目录由脚本清理。后续优先评估隔离 IP 规则实际命中与 TUN 安全测试方案、完整功能对照和内存预算，再决定切换，不改变现有 R6 试停时间表。
