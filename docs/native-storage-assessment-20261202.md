@@ -162,3 +162,7 @@ MemAvailable 启动前 238916 KiB、运行中 183376 KiB、清理后 247004 KiB�
 ## 追加：2026-12-03 第二阶段 TUN 独立命名空间初测
 
 用户本地确认 /dev/net/tun 可用，生产 stack=mixed；固件无 unshare，但 ip netns 可用。临时网络命名空间实际创建成功，宿主与测试 netns 标识不同，候选进程在测试命名空间启动，TUN UP、MTU 1400、mixed、auto-route=false、auto-redirect=false，IPv4/IPv6 地址均存在。测试路由指向独立 TUN，源地址为 TUN 自身 IPv4 地址。离线 UDP DNS 查询未获得应答，TCP DNS 应答 0 字节；TUN 数据往返尚未验收，不能据此判定候选协议栈故障。候选 VmRSS 44084 KiB、VmHWM 45216 KiB、VmSwap 0；MemAvailable 测试前 234420 KiB、运行中 184760 KiB、清理后 241376 KiB；清理后 SwapFree 233468 KiB。看门狗未触发，测试命名空间删除及临时目录清理成功。未主动修改宿主生产路由、现有服务、R6 试停；未独立监测全家网络连续性。后续仅针对数据往返缺口，拟采用两个封闭命名空间及仅在测试命名空间内创建的 veth，模拟客户端入站；不连接宿主 LAN/WAN，若 veth 不支持即退出。新拓扑尚未实测，不进入生产迁移。
+
+## 追加：2026-12-03 TUN 双命名空间数据测试
+
+用户本地运行双隔离命名空间及 veth 测试，DUAL_NAMESPACE_ISOLATION_OK、ISOLATED_CLIENT_READY、ISOLATED_FORWARDING_READY。UDP DNS 未收到应答、TCP DNS 应答 0 字节。TUN RX/TX 各 2 包 96 字节，接口错误及丢包计数均 0；仅证明接口双向包活动，未验证应用层通信。MemAvailable 启动前 238640 KiB、运行中 189232 KiB、回滚后 245040 KiB，回滚后 SwapFree 233468 KiB。看门狗未触发，ROLLBACK_CLEANUP_COMPLETE。未主动改变生产服务、宿主机路由或 R6 试停。核对官方 v1.19.30 go.mod 及 sing-tun v0.4.22 stack_system.go、stack_mixed.go，mixed 使用 system TCP、gVisor UDP。后续建议关闭测试 DNS 劫持，另设封闭的真实本地 DNS 应答端，通过仅存在于实验命名空间的 ingress policy route 验证实际透明转发，避免把 DNS 内置应答与 TUN 数据路径混为一谈；方案尚未实测。若失败，保留阶段未验收状态，不进入生产切换。
