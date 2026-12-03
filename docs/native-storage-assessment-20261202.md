@@ -152,3 +152,9 @@ MCP1 创建测试目录的 SSH 操作被安全检查拦截，随后用户自行 
 ## 追加：2026-12-03 第一阶段完整 DNS 与 IP 规则运行验证
 
 用户本地运行修复后的隔离脚本，SHA256、JSON 转义规范化、完整生产 DNS 对象导入（仅关闭测试监听）、配置校验及独立实例启动均成功。DNS 查询 Status=0：百度 A 2、Google A 8、Google AAAA 8、米家 API A 3。国内 IPv4/IPv6 的 cn-ip DIRECT 分别实际命中 1 次，国外 IPv6 VLESS 路径命中 1 次。国内 IPv4 HTTPS HTTP 404、curl 退出 0、0.086287 秒，连接及 HTTP 交换成功；国内 IPv6 HTTP 000、curl 退出 60、0.067235 秒，进入 TLS 证书验证但失败，不能认定完整 HTTPS 通过；国外 IPv6 HTTP 000、curl 退出 28、3.002335 秒，超时，尚未证明实际 IPv6 出站成功。DNS 调试日志计数国内 2、国外 4、米家 2，仅证明查询活动，不独立证明上游实际出站路径。候选 VmRSS 50776 KiB、VmHWM 51480 KiB、VmSwap 0、Threads 9；MemAvailable 启动前 235896 KiB、运行中 180668 KiB、回滚后 244928 KiB；SwapFree 运行中及回滚后 233468 KiB。GUARD_NOT_TRIGGERED、STAGE1_TEST_FINISHED、ROLLBACK_CLEANUP_COMPLETE、TEST_PORTS_RELEASED。未主动修改生产服务或网络设置，R6 试停不变。第一阶段主要功能通过但未全部验收；下一步使用证书匹配的 IPv6 目标并适当延长单项连接时限，和现行生产路径对照以区分既有线路限制与候选差异；完整 DNS 上游路径证据仍待核实。未独立实测全家网络连续性，未进入 TUN 测试。
+
+## 追加：2026-12-03 第一阶段 IPv6 与 DNS 专项功能验收
+
+用户本地执行剩余问题专项测试。现行生产 R3 国外 IPv6 HTTPS HTTP 200、TLS_VERIFY=0、curl exit 0、1.894763 秒；候选国内 IPv6 HTTPS HTTP 404、TLS_VERIFY=0、curl exit 0、0.096082 秒；候选国外相同 IPv6 目标 HTTPS HTTP 200、TLS_VERIFY=0、curl exit 0、5.835742 秒。显式 IPv6 CONNECT 得到日志支持，候选国内 IPv6 DIRECT 与国外 IPv6 VLESS 分别命中 1 次。百度、Google DNS Status=0，调试日志确认实际选用国内阿里云 DoH 与国外 Cloudflare DoH；配置标签 DIRECT 8、VLESS 1。上游选择已验证，实际逐包出站未独立抓包确认，不把标签和日志视为完整传输路径证明。候选国外 IPv6 此次耗时比现行 R3 多 3.940979 秒、约 3.08 倍，单次对照不能归因于编译优化或判定长期性能下降，列为最终性能验收项；按用户要求不重复测速。
+
+MemAvailable 启动前 238916 KiB、运行中 183376 KiB、清理后 247004 KiB，清理后 SwapFree 233468 KiB。GUARD_NOT_TRIGGERED、TARGETED_TEST_FINISHED、ROLLBACK_CLEANUP_COMPLETE。未主动修改生产配置、未停止服务，未独立监控家庭网络连续性。第一阶段专项功能验收通过，保留上述性能和 DNS 传输证据限制。下一阶段研究 TUN 网络命名空间隔离能力，仅在明确隔离边界及回滚后启动测试；不依赖 auto-route=false 单独保证隔离，不改生产策略路由、不干预 R6 联合试停。
