@@ -170,3 +170,9 @@ MemAvailable 启动前 238916 KiB、运行中 183376 KiB、清理后 247004 KiB�
 ## 追加：2026-12-03 三命名空间本地应答端准备中止
 
 用户本地运行三命名空间隔离测试，TRIPLE_NAMESPACE_ISOLATION_OK。候选启动前的独立 dnsmasq/UDP 查询基线未获得应答，LOCAL_DNS_SERVICE_UNCONFIRMED、查询被限时终止。未启动候选 Mihomo，未执行本轮 TUN 转发，不能将失败归因于候选 TUN。MemAvailable 启动前 241816 KiB、清理后 248584 KiB，SwapFree 233468 KiB，ROLLBACK_CLEANUP_COMPLETE。未主动修改生产网络或服务，R6 试停不变。下一步拟改用无 DNS 依赖的离线 TCP/UDP 固定载荷 Echo 测试，先确认一次实验端点直连再验证 TUN；尚未编译或运行该辅助程序。
+
+## 追加：2026-12-03 第二阶段 mixed TUN 隔离透明转发通过
+
+用户本地编译 ARM64 TCP/UDP Echo 工具（2228386 字节），与 8864616 字节候选程序上传 RAM；首次因辅助工具缺失而在启动前退出并自动清理。最终实测 SHA256_OK、TRIPLE_NAMESPACE_ISOLATION_OK、ECHO_SERVER_READY、ECHO_BASELINE_PASS。候选 mixed TUN 原生启动，实验 ingress 策略路由确认客户端目标经独立 table 4200 和实验 TUN。经 TUN 后 tcp4 PASS、udp4 PASS、TUN_ECHO_PASS，Mihomo 日志分别确认 TCP 和 UDP 命中 DIRECT。证明封闭实验网络内 IPv4 TCP（system）和 UDP（gVisor）透明转发成功，不依赖 DNS 服务或互联网。
+
+MemAvailable 启动前 234664 KiB、运行中 186396 KiB、清理后 245524 KiB；清理后 SwapFree 233468 KiB。GUARD_NOT_TRIGGERED、TUN_ECHO_TEST_FINISHED、ROLLBACK_CLEANUP_COMPLETE。未主动修改宿主生产路由或现有服务，不干预 R6 联合试停；未独立监测家庭网络连续性。阶段二按既定离线 IPv4 TCP/UDP 验收范围通过，不代表 TUN IPv6 转发、TUN DNS 劫持、QUIC、完整生产透明代理或长期性能验收通过；这些保留至正式迁移验收，不重复已通过的实验。下一阶段设计 R3 原生启动、守护、故障恢复及持久化，复用现行独立恢复机制，仍不切换生产服务、不写内部闪存。正式迁移前须完成完整配置依赖与回滚方案、资源预算及剩余生产功能验收。
