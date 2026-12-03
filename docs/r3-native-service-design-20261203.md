@@ -53,3 +53,7 @@ rollback：一次性回退事务，需在阶段六明确授权、旧介质完整
 ## 第三阶段生命周期控制器专项实现（2026-12-03）
 
 在离线 Linux 环境编写独立 r3-native-supervisor.sh，以实际子进程监督、PID/starttime 绑定、独立 RAM 锁、有限等待及回调超时实现生命周期控制。仅允许封闭网络命名空间实验模式及固定 sleep 子进程自测模式；不内置生产网络、Docker 或开机操作。控制器回调接口 ready/health/restore/rollback；每次守护器运行最多一次进程重启及一次路由修复，故障无法恢复时先确认子进程退出再调用回滚回调。普通管理停止不触发回滚。恢复路径未就绪则失败，不以模拟回滚代表 Docker 恢复。自测仅覆盖三个用户指定场景：实际模拟子进程 SIGKILL 后重启并恢复路径、健康接口报告路由故障时只调用恢复不重启、恢复失败后停止子进程再触发模拟回滚。离线 sh -n 与 --self-test 实际执行通过，输出 TEST_crash_PASS、TEST_route_PASS、TEST_rollback_PASS。未在 BE7000 运行控制器，未模拟真实生产路由，未执行 Docker 回滚。控制器文件在本轮作为下载交付，仓库记录结果及接口设计；正式网络适配仍需保留独立防护、迁移所有权、R17 原生适配和旧服务恢复机制，不允许直接启用当前草案。生产 R3、R17、R6 试停不修改。
+
+## 2026-12-03 BE7000 真实 Mihomo 隔离生命周期联调通过
+
+用户本地执行实际候选程序及守护器隔离联调。SHA256_OK、NAMESPACE_ISOLATION_OK。场景一：实际实验 Mihomo 被强制结束，守护器进入 RESTARTING，新进程启动并恢复实验路由，TEST_PROCESS_CRASH_PASS。场景二：删除实验默认路由，进入 REPAIRING_ROUTE，恢复成功且 PID/starttime 不变，TEST_ROUTE_REPAIR_PASS。场景三：实验恢复接口注入失败，进入 ROLLING_BACK，先停止实验子进程，再调用实验回滚回调，LAB_ROLLED_BACK，退出码20，TEST_RECOVERY_FAILURE_ROLLBACK_PASS。三项全部通过，ALL_LIFECYCLE_TESTS_PASS，GUARD_NOT_TRIGGERED，ROLLBACK_CLEANUP_COMPLETE。MemAvailable 启动前245040 KiB、最终保护记录244148 KiB（已结束故障场景，不是运行最低值）、清理后251452 KiB；SwapFree 233468 KiB。未重复前两阶段功能测试，未主动操作生产网络、Docker R3、R17 或 R6 试停。回滚回调并非真实 Docker 回滚，尚未完成生产恢复适配、开机持久化与迁移事务；真实进程生命周期专项验收结束，不再重复测试。后续继续完成阶段三剩余服务集成设计，R17 解耦留待阶段四，实际切换及回滚留待阶段六。
