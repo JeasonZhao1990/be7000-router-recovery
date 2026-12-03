@@ -158,3 +158,7 @@ MCP1 创建测试目录的 SSH 操作被安全检查拦截，随后用户自行 
 用户本地执行剩余问题专项测试。现行生产 R3 国外 IPv6 HTTPS HTTP 200、TLS_VERIFY=0、curl exit 0、1.894763 秒；候选国内 IPv6 HTTPS HTTP 404、TLS_VERIFY=0、curl exit 0、0.096082 秒；候选国外相同 IPv6 目标 HTTPS HTTP 200、TLS_VERIFY=0、curl exit 0、5.835742 秒。显式 IPv6 CONNECT 得到日志支持，候选国内 IPv6 DIRECT 与国外 IPv6 VLESS 分别命中 1 次。百度、Google DNS Status=0，调试日志确认实际选用国内阿里云 DoH 与国外 Cloudflare DoH；配置标签 DIRECT 8、VLESS 1。上游选择已验证，实际逐包出站未独立抓包确认，不把标签和日志视为完整传输路径证明。候选国外 IPv6 此次耗时比现行 R3 多 3.940979 秒、约 3.08 倍，单次对照不能归因于编译优化或判定长期性能下降，列为最终性能验收项；按用户要求不重复测速。
 
 MemAvailable 启动前 238916 KiB、运行中 183376 KiB、清理后 247004 KiB，清理后 SwapFree 233468 KiB。GUARD_NOT_TRIGGERED、TARGETED_TEST_FINISHED、ROLLBACK_CLEANUP_COMPLETE。未主动修改生产配置、未停止服务，未独立监控家庭网络连续性。第一阶段专项功能验收通过，保留上述性能和 DNS 传输证据限制。下一阶段研究 TUN 网络命名空间隔离能力，仅在明确隔离边界及回滚后启动测试；不依赖 auto-route=false 单独保证隔离，不改生产策略路由、不干预 R6 联合试停。
+
+## 追加：2026-12-03 第二阶段 TUN 独立命名空间初测
+
+用户本地确认 /dev/net/tun 可用，生产 stack=mixed；固件无 unshare，但 ip netns 可用。临时网络命名空间实际创建成功，宿主与测试 netns 标识不同，候选进程在测试命名空间启动，TUN UP、MTU 1400、mixed、auto-route=false、auto-redirect=false，IPv4/IPv6 地址均存在。测试路由指向独立 TUN，源地址为 TUN 自身 IPv4 地址。离线 UDP DNS 查询未获得应答，TCP DNS 应答 0 字节；TUN 数据往返尚未验收，不能据此判定候选协议栈故障。候选 VmRSS 44084 KiB、VmHWM 45216 KiB、VmSwap 0；MemAvailable 测试前 234420 KiB、运行中 184760 KiB、清理后 241376 KiB；清理后 SwapFree 233468 KiB。看门狗未触发，测试命名空间删除及临时目录清理成功。未主动修改宿主生产路由、现有服务、R6 试停；未独立监测全家网络连续性。后续仅针对数据往返缺口，拟采用两个封闭命名空间及仅在测试命名空间内创建的 veth，模拟客户端入站；不连接宿主 LAN/WAN，若 veth 不支持即退出。新拓扑尚未实测，不进入生产迁移。
