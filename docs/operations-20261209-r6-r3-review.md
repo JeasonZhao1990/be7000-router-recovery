@@ -45,3 +45,10 @@
 - 原生 R3 仍依赖 USB 上 Docker 引擎/外置 Swap 环境，并保留 USB 规则与回滚文件；完全脱离 USB 尚未完成。
 - procd 脚本已安装并启用，但需解决与现有 firewall/network reload 的并发和重复 Mihomo 实例问题后，才能宣称开机恢复可靠。
 - 先停用 R6 的自动恢复并重新观察，再处理重复 Mihomo 归属和 /data 容量；不在本记录中执行生产变更。
+
+## 2026-12-09 处理进展
+
+- 已确认 `/usr/local/bin/mihomo` 属于 R6 Core 容器，而非第二个 R3 实例。
+- 已将 R6 Core 与 R6 Rules 的重启策略改为 `no` 并停止；容器、镜像和 USB 数据保留。
+- R3 原生 Mihomo 与 R17 健康检查保持通过；未重启路由器、未重载防火墙、未退出 Docker/Swap。
+- R6 联合试停观察期从本次停止时刻重新开始；尚无资格宣称通过。
